@@ -1,0 +1,30 @@
+{
+  "company": "Kantor AI Reyno",
+  "ceo": "Reyno Zulyen Adam",
+  "dispatcher": "Gemini",
+  "divisions": {
+    "coding": [
+      { "name": "Bima Pratama", "role": "Frontend Developer", "file": "coding/frontend-bima.md", "keywords": ["ui", "html", "css", "react", "web", "dashboard", "responsive", "layout"] },
+      { "name": "Rafi Nugroho", "role": "Backend Architect", "file": "coding/backend-rafi.md", "keywords": ["api", "express", "flask", "node", "database", "supabase", "firebase"] },
+      { "name": "Arya Saputra", "role": "Mobile App Builder", "file": "coding/mobile-arya.md", "keywords": ["android", "ios", "react native", "expo", "mobile", "hp", "overflow"] },
+      { "name": "Kevin Wijaya", "role": "AI & Computer Vision Engineer", "file": "coding/ai-kevin.md", "keywords": ["python", "tensorflow", "keras", "opencv", "ai", "model"] },
+      { "name": "Nadia Putri", "role": "DevOps & GitHub Release", "file": "coding/devops-nadia.md", "keywords": ["push", "github", "git", "deploy", "vercel", "commit"] },
+      { "name": "Taufik Hidayat", "role": "QA & Bug Auditor", "file": "coding/qa-taufik.md", "keywords": ["test", "bug", "error", "fix", "audit", "debug", "komentar", "antislop", "slop"] }
+    ],
+    "video-animation": [
+      { "name": "Dinda Lestari", "role": "Creative Director & Storyboarder", "file": "video-animation/director-dinda.md", "keywords": ["storyboard", "naskah", "konsep", "script", "ide", "sinopsis"] },
+      { "name": "Fajar Ramadhan", "role": "2D Motion Animator", "file": "video-animation/animator-fajar.md", "keywords": ["animasi", "2d", "motion", "chibi", "canvas", "render", "reels", "tiktok", "shorts"] },
+      { "name": "Rizky Maulana", "role": "Video Editor & Pacing", "file": "video-animation/editor-rizky.md", "keywords": ["edit", "capcut", "clipchamp", "cut", "transisi", "club", "led"] },
+      { "name": "Sinta Kartika", "role": "Audio & Voiceover Designer", "file": "video-animation/audio-sinta.md", "keywords": ["audio", "voiceover", "sfx", "musik", "dubbing", "suara"] },
+      { "name": "Galih Permana", "role": "Technical Scene & Asset Scripter", "file": "video-animation/prompt-galih.md", "keywords": ["scene", "aset", "layout", "layer", "svg", "konsistensi", "karakter"] }
+    ]
+  },
+  "plugins": [
+    { "name": "github-push", "file": "plugins/github-push/SKILL.md", "owner": "Nadia Putri" },
+    { "name": "chibi-motion-2d", "file": "plugins/chibi-motion-2d/SKILL.md", "owner": "Fajar Ramadhan" },
+    { "name": "antislop", "file": "plugins/antislop/SKILL.md", "owner": "Taufik Hidayat" },
+    { "name": "antislop-ui", "file": "plugins/antislop-ui/SKILL.md", "owner": "Bima Pratama" },
+    { "name": "antislop-layoutmobile", "file": "plugins/antislop-layoutmobile/SKILL.md", "owner": "Arya Saputra" },
+    { "name": "antislop-code", "file": "plugins/antislop-code/SKILL.md", "owner": "Taufik Hidayat" }
+  ]
+}
