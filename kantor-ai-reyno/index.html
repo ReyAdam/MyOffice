@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kantor AI Reyno | 3D Multi-Story Office</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            base: '#111315',
+            surface: '#1E2228',
+            surfaceHover: '#262B33',
+            line: '#2E343D',
+            ink: '#F1F5F9',
+            muted: '#94A3B8',
+            brass: '#E58E26',
+            brassHover: '#F09C38',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #111315;
+      color: #F1F5F9;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    #sceneContainer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+    #overlayLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      overflow: hidden;
+    }
+    .world-tag {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      will-change: transform;
+    }
+    .speech-bubble {
+      max-width: 210px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: #F1F5F9;
+      color: #111315;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      transform: translateX(-50%);
+      border-width: 5px 5px 0 5px;
+      border-style: solid;
+      border-color: #F1F5F9 transparent transparent transparent;
+    }
+    .task-badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #E58E26;
+      color: #111315;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+    .name-pill {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(17, 19, 21, 0.9);
+      border: 1px solid #2E343D;
+      color: #F1F5F9;
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .name-pill.ceo {
+      border-color: #E58E26;
+      background: rgba(30, 34, 40, 0.95);
+      color: #E58E26;
+    }
+    .name-pill.working {
+      border-color: #E58E26;
+      color: #FFFFFF;
+    }
+    .name-pill:hover {
+      border-color: #E58E26;
+      color: #E58E26;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111315;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2E343D;
+      border-radius: 3px;
+    }
+    *:focus-visible {
+      outline: 2px solid #E58E26;
+      outline-offset: 2px;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="bg-base text-ink antialiased selection:bg-brass/30 selection:text-ink">
+  <div id="sceneContainer" aria-label="Tampilan 3D Kantor AI Reyno 3 Lantai"></div>
+  <div id="overlayLayer" aria-hidden="true"></div>
+
+  <header class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-1.5rem)] sm:max-w-[540px]">
+    <div class="flex flex-wrap items-center gap-3 px-3.5 py-2.5 rounded-lg bg-base/95 border border-line shadow-xl">
+      <div class="w-8 h-8 rounded bg-surface border border-brass/60 flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4 text-brass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+          <path d="M2 17l10 5 10-5"></path>
+          <path d="M2 12l10 5 10-5"></path>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm font-bold tracking-tight text-ink leading-tight">Kantor AI Reyno</h1>
+        <p id="liveSummaryText" class="text-[11px] text-muted leading-tight mt-0.5">3 Lantai · 0 Bekerja · 11 Santai / Ngobrol</p>
+      </div>
+      <div id="ghStatusPill" class="px-2 py-1 rounded border border-line bg-surface text-[10px] font-semibold text-muted whitespace-nowrap">
+        GitHub: Belum Terhubung
+      </div>
+    </div>
+
+    <nav aria-label="Preset Kamera 3D" class="flex flex-wrap items-center gap-1.5">
+      <button type="button" data-cam="overview" class="cam-btn min-h-[36px] px-2.5 py-1.5 rounded bg-base/95 hover:bg-surface border border-brass text-[11px] font-semibold text-brass transition-colors cursor-pointer">
+        Overview
+      </button>
+      <button type="button" data-cam="floor1" class="cam-btn min-h-[36px] px-2.5 py-1.5 rounded bg-base/95 hover:bg-surface border border-line text-[11px] font-medium text-ink transition-colors cursor-pointer">
+        Lt. 1 Coding
+      </button>
+      <button type="button" data-cam="floor2" class="cam-btn min-h-[36px] px-2.5 py-1.5 rounded bg-base/95 hover:bg-surface border border-line text-[11px] font-medium text-ink transition-colors cursor-pointer">
+        Lt. 2 Video
+      </button>
+      <button type="button" data-cam="floor3" class="cam-btn min-h-[36px] px-2.5 py-1.5 rounded bg-base/95 hover:bg-surface border border-line text-[11px] font-medium text-ink transition-colors cursor-pointer">
+        Lt. 3 CEO
+      </button>
+    </nav>
+  </header>
+
+  <button
+    id="togglePanelBtn"
+    type="button"
+    aria-expanded="true"
+    aria-controls="sidePanel"
+    class="fixed top-3 right-3 z-30 min-h-[40px] px-3.5 py-2 rounded-lg bg-brass hover:bg-brassHover text-base font-semibold text-xs shadow-lg transition-colors cursor-pointer"
+  >
+    Tutup Panel
+  </button>
+
+  <aside
+    id="sidePanel"
+    aria-label="Panel Komando Kantor AI Reyno"
+    class="fixed top-0 right-0 bottom-0 z-20 w-full sm:w-[370px] lg:w-[400px] pt-16 bg-base border-l border-line flex flex-col transition-transform duration-200 ease-out"
+  >
+    <div class="flex border-b border-line shrink-0" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-ptab="dispatcher" class="ptab-btn flex-1 min-h-[44px] text-[11px] font-semibold border-b-2 border-brass text-brass bg-surface/60 cursor-pointer">
+        Dispatcher
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-ptab="groupchat" class="ptab-btn flex-1 min-h-[44px] text-[11px] font-medium border-b-2 border-transparent text-muted hover:text-ink cursor-pointer">
+        Grup Chat <span id="gcBadge" class="ml-0.5 inline-flex items-center justify-center px-1.5 py-0.2 rounded-full bg-surface text-[9.5px] font-bold text-muted">0</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-ptab="staff" class="ptab-btn flex-1 min-h-[44px] text-[11px] font-medium border-b-2 border-transparent text-muted hover:text-ink cursor-pointer">
+        Staff &amp; SOP
+      </button>
+      <button type="button" role="tab" aria-selected="false" id="pluginsTabLabel" data-ptab="plugins" class="ptab-btn flex-1 min-h-[44px] text-[11px] font-medium border-b-2 border-transparent text-muted hover:text-ink cursor-pointer">
+        Plugins (6)
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <section id="tabDispatcher" class="space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-sm font-semibold text-ink">Gemini Dispatcher</h2>
+          <p class="text-xs text-muted">Kirim perintah &amp; lampiran. Perintah yang sudah dikirim masuk ke Riwayat dan kolom langsung kosong.</p>
+        </div>
+
+        <details id="ghDetails" class="rounded-md border border-line bg-surface overflow-hidden">
+          <summary class="px-3 py-2.5 text-xs font-semibold text-ink cursor-pointer flex items-center justify-between hover:bg-surfaceHover select-none">
+            <span>Koneksi GitHub (REST API)</span>
+            <span id="ghDetailsBadge" class="text-[10px] font-medium text-muted">Belum Terhubung</span>
+          </summary>
+          <div class="p-3 pt-2 border-t border-line space-y-2.5">
+            <div>
+              <label for="ghUserInput" class="block text-[11px] text-muted mb-1">Username GitHub</label>
+              <input id="ghUserInput" type="text" value="ReyAdam" placeholder="ReyAdam" class="w-full min-h-[36px] px-2.5 py-1.5 rounded bg-base border border-line text-xs text-ink focus:border-brass focus:outline-none" />
+            </div>
+            <div>
+              <label for="ghTokenInput" class="block text-[11px] text-muted mb-1">Personal Access Token (disimpan lokal di browser)</label>
+              <input id="ghTokenInput" type="password" placeholder="ghp_xxxxxxxxxxxx" class="w-full min-h-[36px] px-2.5 py-1.5 rounded bg-base border border-line text-xs font-mono text-ink focus:border-brass focus:outline-none" />
+            </div>
+            <div class="flex gap-2">
+              <button id="saveGhBtn" type="button" class="flex-1 min-h-[36px] px-3 py-1.5 rounded bg-brass hover:bg-brassHover text-base font-semibold text-xs cursor-pointer">
+                Simpan Token
+              </button>
+              <button id="clearGhBtn" type="button" class="min-h-[36px] px-3 py-1.5 rounded bg-base hover:bg-surfaceHover border border-line text-xs text-muted hover:text-ink cursor-pointer">
+                Putuskan
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <form id="commandForm" class="space-y-2.5">
+          <label for="commandInput" class="sr-only">Perintah dari CEO Reyno</label>
+          <textarea
+            id="commandInput"
+            rows="3"
+            placeholder="Contoh: 'Buat repo baru bernama MyOffice' atau 'Bima & Fajar buat landing page + video 9:16'"
+            class="w-full px-3 py-2.5 rounded-md bg-surface border border-line text-sm text-ink placeholder:text-muted/70 focus:border-brass focus:outline-none resize-none"
+          ></textarea>
+
+          <div class="flex flex-wrap gap-1.5">
+            <label class="min-h-[32px] px-2.5 py-1 rounded bg-surface hover:bg-surfaceHover border border-line text-[11px] font-medium text-ink cursor-pointer inline-flex items-center gap-1">
+              <span>+ File / ZIP</span>
+              <input id="fileZipInput" type="file" multiple accept=".zip,.rar,.7z,.pdf,.doc,.docx,.txt,.md,.json,.js,.html,.css,.py" class="hidden" />
+            </label>
+            <label class="min-h-[32px] px-2.5 py-1 rounded bg-surface hover:bg-surfaceHover border border-line text-[11px] font-medium text-ink cursor-pointer inline-flex items-center gap-1">
+              <span>+ Foto</span>
+              <input id="imageInput" type="file" multiple accept="image/*" class="hidden" />
+            </label>
+            <label class="min-h-[32px] px-2.5 py-1 rounded bg-surface hover:bg-surfaceHover border border-line text-[11px] font-medium text-ink cursor-pointer inline-flex items-center gap-1">
+              <span>+ Video</span>
+              <input id="videoInput" type="file" multiple accept="video/*" class="hidden" />
+            </label>
+          </div>
+
+          <div id="attachmentPreviewList" class="hidden flex flex-wrap gap-2"></div>
+
+          <div class="flex gap-2">
+            <button
+              id="dispatchBtn"
+              type="submit"
+              class="flex-1 min-h-[42px] px-4 py-2 rounded-md bg-brass hover:bg-brassHover text-base font-semibold text-xs transition-colors cursor-pointer disabled:opacity-60"
+            >
+              Kirim &amp; Bagi Tugas
+            </button>
+            <button
+              id="completeAllBtn"
+              type="button"
+              class="min-h-[42px] px-3 py-2 rounded-md bg-surface hover:bg-surfaceHover border border-line text-xs font-medium text-ink transition-colors cursor-pointer shrink-0"
+            >
+              Selesai
+            </button>
+          </div>
+        </form>
+
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-medium text-muted">Perintah cepat:</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-quick="buatkan saya repo baru bernama MyOffice" class="quick-chip min-h-[34px] px-2.5 py-1 rounded bg-surface hover:bg-surfaceHover border border-line text-xs text-ink cursor-pointer">
+              Buat repo baru
+            </button>
+            <button type="button" data-quick="Bima dan Rafi bangun dashboard web responsif + API" class="quick-chip min-h-[34px] px-2.5 py-1 rounded bg-surface hover:bg-surfaceHover border border-line text-xs text-ink cursor-pointer">
+              Tim Coding (Grup Chat)
+            </button>
+            <button type="button" data-quick="Fajar siapkan animasi 2D chibi 9:16" class="quick-chip min-h-[34px] px-2.5 py-1 rounded bg-surface hover:bg-surfaceHover border border-line text-xs text-ink cursor-pointer">
+              Fajar animasi chibi 9:16
+            </button>
+            <button type="button" data-quick="Audit kode dan komentar pakai antislop-code" class="quick-chip min-h-[34px] px-2.5 py-1 rounded bg-surface hover:bg-surfaceHover border border-line text-xs text-ink cursor-pointer">
+              Audit antislop-code
+            </button>
+          </div>
+        </div>
+
+        <div id="dispatcherOutput" class="hidden pt-3 border-t border-line space-y-3" aria-live="polite"></div>
+
+        <details id="deliverableDrawer" class="hidden rounded-md border border-brass/50 bg-surface overflow-hidden" open>
+          <summary class="px-3 py-2.5 text-xs font-semibold text-brass cursor-pointer flex items-center justify-between hover:bg-surfaceHover select-none">
+            <span>Hasil Kerja Staff</span>
+            <button id="copyDeliverableBtn" type="button" class="px-2 py-0.5 rounded border border-line bg-base text-[10px] font-medium text-ink hover:border-brass cursor-pointer">
+              Salin
+            </button>
+          </summary>
+          <div class="p-3 border-t border-line">
+            <pre id="deliverableContent" class="font-mono text-[11px] text-ink whitespace-pre-wrap break-words max-h-[240px] overflow-y-auto"></pre>
+          </div>
+        </details>
+
+        <div class="pt-3 border-t border-line space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-ink">Riwayat Perintah (<span id="historyCount">0</span>)</h3>
+            <button id="clearHistoryBtn" type="button" class="text-[10.5px] text-muted hover:text-brass cursor-pointer">Hapus Riwayat</button>
+          </div>
+          <div id="commandHistoryList" class="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+            <p class="text-[11px] text-muted">Belum ada perintah dikirim.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tabGroupChat" class="hidden flex-col space-y-3">
+        <div class="p-3 rounded-md bg-surface border border-line space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-ink">Grup Chat Tim</h2>
+            <span id="gcStatusBadge" class="text-[10px] px-2 py-0.5 rounded bg-base border border-line text-muted font-medium">Belum Ada Sesi</span>
+          </div>
+          <p id="gcMembersText" class="text-[11px] text-muted">Otomatis aktif saat CEO Reyno menugaskan lebih dari 1 staf.</p>
+        </div>
+
+        <div id="gcMessages" class="space-y-2.5 min-h-[240px] max-h-[420px] overflow-y-auto pr-1">
+          <div class="p-3 rounded-md bg-surface/60 border border-line text-xs text-muted">
+            Belum ada diskusi tim. Kirim perintah yang melibatkan lebih dari 1 staf di tab Dispatcher.
+          </div>
+        </div>
+
+        <form id="gcReplyForm" class="flex gap-2 pt-2 border-t border-line">
+          <label for="gcReplyInput" class="sr-only">Balas di Grup Chat</label>
+          <input id="gcReplyInput" type="text" placeholder="Kirim arahan ke tim..." class="flex-1 min-h-[38px] px-3 py-1.5 rounded bg-surface border border-line text-xs text-ink focus:border-brass focus:outline-none" />
+          <button type="submit" class="min-h-[38px] px-3.5 py-1.5 rounded bg-brass hover:bg-brassHover text-base font-semibold text-xs cursor-pointer">
+            Kirim
+          </button>
+        </form>
+      </section>
+
+      <section id="tabStaff" class="hidden space-y-3">
+        <input
+          id="staffSearch"
+          type="search"
+          placeholder="Cari nama, lantai, jabatan, atau status..."
+          class="w-full min-h-[40px] px-3 py-2 rounded-md bg-surface border border-line text-xs text-ink placeholder:text-muted/70 focus:border-brass focus:outline-none"
+        />
+        <div id="staffList" class="divide-y divide-line border-t border-b border-line"></div>
+      </section>
+
+      <section id="tabPlugins" class="hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs text-muted">Terhubung otomatis ke Dispatcher.</p>
+          <button
+            id="openAddPluginBtn"
+            type="button"
+            class="min-h-[36px] px-3 py-1.5 rounded-md bg-brass hover:bg-brassHover text-base font-semibold text-xs cursor-pointer shrink-0"
+          >
+            + Tambah Skill / Plugin
+          </button>
+        </div>
+        <div id="pluginList" class="divide-y divide-line border-t border-b border-line"></div>
+      </section>
+    </div>
+  </aside>
+
+  <div id="sopModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75" role="dialog" aria-modal="true" aria-labelledby="sopModalTitle">
+    <div class="w-full max-w-lg max-h-[85vh] flex flex-col rounded-lg border border-line bg-surface overflow-hidden shadow-2xl">
+      <div class="flex items-start justify-between gap-3 p-4 border-b border-line">
+        <div>
+          <p id="sopFile" class="font-mono text-[11px] text-brass"></p>
+          <h3 id="sopModalTitle" class="text-base font-semibold text-ink mt-0.5"></h3>
+          <p id="sopRole" class="text-xs text-muted mt-0.5"></p>
+        </div>
+        <button id="closeSopBtn" type="button" aria-label="Tutup" class="min-w-[36px] min-h-[36px] rounded border border-line bg-base hover:bg-surfaceHover text-muted hover:text-ink flex items-center justify-center cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="sopBody" class="p-4 overflow-y-auto space-y-4 text-xs leading-relaxed"></div>
+      <div class="p-3 border-t border-line bg-base flex items-center justify-end gap-2">
+        <button id="sopAssignBtn" type="button" class="min-h-[38px] px-4 py-1.5 rounded bg-brass hover:bg-brassHover text-base font-semibold text-xs cursor-pointer">
+          Tugaskan Staf
+        </button>
+        <button id="closeSopFooterBtn" type="button" class="min-h-[38px] px-4 py-1.5 rounded border border-line bg-surface hover:bg-surfaceHover text-ink text-xs font-medium cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="addPluginModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75" role="dialog" aria-modal="true" aria-labelledby="addPluginTitle">
+    <div class="w-full max-w-md flex flex-col rounded-lg border border-line bg-surface overflow-hidden shadow-2xl">
+      <div class="flex items-start justify-between gap-3 p-4 border-b border-line">
+        <div>
+          <h3 id="addPluginTitle" class="text-base font-semibold text-ink">Tambah Skill / Plugin</h3>
+          <p class="text-xs text-muted mt-0.5">Tersimpan di localStorage dan langsung aktif di Dispatcher.</p>
+        </div>
+        <button id="closeAddPluginBtn" type="button" aria-label="Tutup" class="min-w-[36px] min-h-[36px] rounded border border-line bg-base hover:bg-surfaceHover text-muted hover:text-ink flex items-center justify-center cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="addPluginForm" class="p-4 space-y-3">
+        <div>
+          <label for="pluginNameInput" class="block text-xs font-medium text-ink mb-1">Nama Plugin</label>
+          <input id="pluginNameInput" type="text" required placeholder="contoh: auto-resize-916" class="w-full min-h-[40px] px-3 py-2 rounded bg-base border border-line text-sm text-ink focus:border-brass focus:outline-none" />
+        </div>
+        <div>
+          <label for="pluginOwnerInput" class="block text-xs font-medium text-ink mb-1">Penanggung Jawab</label>
+          <select id="pluginOwnerInput" class="w-full min-h-[40px] px-3 py-2 rounded bg-base border border-line text-sm text-ink focus:border-brass focus:outline-none"></select>
+        </div>
+        <div>
+          <label for="pluginKeywordsInput" class="block text-xs font-medium text-ink mb-1">Kata Kunci (pisahkan dengan koma)</label>
+          <input id="pluginKeywordsInput" type="text" required placeholder="resize, crop, reels" class="w-full min-h-[40px] px-3 py-2 rounded bg-base border border-line text-sm text-ink focus:border-brass focus:outline-none" />
+        </div>
+        <div>
+          <label for="pluginSopInput" class="block text-xs font-medium text-ink mb-1">Isi SOP (SKILL.md)</label>
+          <textarea id="pluginSopInput" rows="3" required placeholder="Tuliskan langkah kerja plugin..." class="w-full px-3 py-2 rounded bg-base border border-line text-xs font-mono text-ink focus:border-brass focus:outline-none"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancelAddPluginBtn" type="button" class="min-h-[38px] px-4 py-1.5 rounded border border-line bg-base text-xs text-muted hover:text-ink cursor-pointer">Batal</button>
+          <button type="submit" class="min-h-[38px] px-4 py-1.5 rounded bg-brass hover:bg-brassHover text-base font-semibold text-xs cursor-pointer">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const STORAGE_KEY = 'kantor_ai_reyno_3floor_plugins_v1';
+    const GH_STORAGE_KEY = 'kantor_ai_reyno_github_v1';
+    const HISTORY_STORAGE_KEY = 'kantor_ai_reyno_history_v1';
+    const FLOOR_H = 5.5;
+    const FLOOR_W = 24;
+    const FLOOR_D = 14;
+
+    const banterByFloor = {
+      1: [
+        'Pull dulu sebelum push',
+        'Layout mobile aman nih',
+        'API endpoint udah jadi',
+        'Komentar kode bersih',
+        'Ngopi bentar yuk',
+        'Siap rilis ke main',
+      ],
+      2: [
+        'Render 9:16 lancar!',
+        'VO udah jernih nih',
+        'Scene 2 pacing mantap',
+        'Transisi beat pas',
+        'Storyboard disetujui',
+        'Chibi motion siap',
+      ],
+    };
+
+    const managerReportLines = [
+      'Lapor CEO Reyno, tugas selesai!',
+      'Berhasil dikerjakan, siap dicek!',
+      'Laporan siap di meja CEO!',
+      'Tugas beres, izin istirahat ya!',
+    ];
+
+    const ceoData = {
+      id: 'reyno',
+      name: 'Reyno Zulyen Adam',
+      role: 'CEO & Pemilik Kantor',
+      floor: 3,
+      division: 'executive',
+      file: 'GEMINI.md',
+      deskPos: new THREE.Vector3(-4.5, FLOOR_H * 2, -2.5),
+      chairPos: new THREE.Vector3(-4.5, FLOOR_H * 2, -3.55),
+      shirt: 0x2b2420,
+      pants: 0x16181c,
+      hair: 0x1c1714,
+      skin: 0xd9b08c,
+      glasses: true,
+      hairStyle: 'crown',
+      specialty: 'Pemberi komando tunggal melalui Gemini Dispatcher untuk seluruh divisi di Lantai 1 dan Lantai 2.',
+      workflow: [
+        'Berikan instruksi melalui panel Gemini Dispatcher.',
+        'Gemini memilih staf Coding (Lt. 1) atau Video & Animation (Lt. 2).',
+        'Pantau ekspresi wajah, Grup Chat, dan laporan staf di Lt. 3.',
+      ],
+    };
+
+    const initialAgents = [
+      {
+        id: 'bima',
+        name: 'Bima Pratama',
+        role: 'Frontend Developer',
+        floor: 1,
+        division: 'coding',
+        file: 'coding/frontend-bima.md',
+        deskPos: new THREE.Vector3(-8.5, 0, -2.2),
+        chairPos: new THREE.Vector3(-8.5, 0, -1.2),
+        shirt: 0x2e5077,
+        pants: 0x1e293b,
+        hair: 0x1a1715,
+        skin: 0xdcb492,
+        glasses: false,
+        hairStyle: 'spiky',
+        specialty: 'UI web responsif, React, HTML5, CSS, aksesibilitas antislop-ui.',
+        keywords: ['ui', 'html', 'css', 'react', 'web', 'dashboard', 'frontend', 'responsive', 'antislop-ui'],
+        workflow: [
+          'Gunakan aturan antislop-ui: palet terbatas, kontras WCAG AA, hierarki bersih.',
+          'Bangun layout responsif tanpa overflow horizontal.',
+          'Pastikan setiap tombol berfungsi.',
+        ],
+      },
+      {
+        id: 'rafi',
+        name: 'Rafi Nugroho',
+        role: 'Backend Architect',
+        floor: 1,
+        division: 'coding',
+        file: 'coding/backend-rafi.md',
+        deskPos: new THREE.Vector3(-4.8, 0, -2.2),
+        chairPos: new THREE.Vector3(-4.8, 0, -1.2),
+        shirt: 0x3b4d3f,
+        pants: 0x1f2421,
+        hair: 0x241d18,
+        skin: 0xd4a984,
+        glasses: true,
+        hairStyle: 'parted',
+        specialty: 'Node.js, Express, Python/Flask, REST API, Supabase/Firebase.',
+        keywords: ['api', 'express', 'flask', 'node', 'database', 'backend', 'supabase', 'firebase', 'server'],
+        workflow: [
+          'Rancang skema data dan kontrak payload JSON.',
+          'Tambahkan validasi input dan error handling try/catch.',
+          'Uji endpoint sebelum integrasi.',
+        ],
+      },
+      {
+        id: 'arya',
+        name: 'Arya Saputra',
+        role: 'Mobile App Builder',
+        floor: 1,
+        division: 'coding',
+        file: 'coding/mobile-arya.md',
+        deskPos: new THREE.Vector3(-8.5, 0, 2.2),
+        chairPos: new THREE.Vector3(-8.5, 0, 3.2),
+        shirt: 0x366066,
+        pants: 0x1e2529,
+        hair: 0x151312,
+        skin: 0xdcb492,
+        glasses: false,
+        hairStyle: 'cap',
+        specialty: 'React Native, Expo Go, Android & iOS, layout mobile.',
+        keywords: ['android', 'ios', 'react native', 'expo', 'mobile', 'hp', 'overflow', 'tap target', 'antislop-layoutmobile'],
+        workflow: [
+          'Terapkan antislop-layoutmobile: tap target >=44px dan nol overflow.',
+          'Verifikasi di Expo Go Android.',
+        ],
+      },
+      {
+        id: 'kevin',
+        name: 'Kevin Wijaya',
+        role: 'AI & ML Engineer',
+        floor: 1,
+        division: 'coding',
+        file: 'coding/ai-kevin.md',
+        deskPos: new THREE.Vector3(-4.8, 0, 2.2),
+        chairPos: new THREE.Vector3(-4.8, 0, 3.2),
+        shirt: 0x4b425c,
+        pants: 0x1e1b24,
+        hair: 0x1c1816,
+        skin: 0xe3bfa0,
+        glasses: true,
+        hairStyle: 'spiky',
+        specialty: 'Python, TensorFlow/Keras, OpenCV, AI API.',
+        keywords: ['python', 'tensorflow', 'keras', 'opencv', 'ai', 'model', 'vision', 'ml'],
+        workflow: [
+          'Optimalkan model ringan untuk laptop.',
+          'Sertakan panduan install pip dan penanganan error dependensi.',
+        ],
+      },
+      {
+        id: 'nadia',
+        name: 'Nadia Putri',
+        role: 'DevOps & GitHub Push',
+        floor: 1,
+        division: 'coding',
+        file: 'coding/devops-nadia.md',
+        deskPos: new THREE.Vector3(4.8, 0, 2.2),
+        chairPos: new THREE.Vector3(4.8, 0, 3.2),
+        shirt: 0x6b3a4a,
+        pants: 0x20191e,
+        hair: 0x231715,
+        skin: 0xe0ba98,
+        glasses: false,
+        hairStyle: 'long',
+        specialty: 'Git, GitHub Push, Vercel Deploy, manajemen rilis.',
+        keywords: ['push', 'github', 'git', 'deploy', 'vercel', 'commit', 'branch', 'repo', 'repository'],
+        workflow: [
+          'Cek git status dan pastikan .env/secret tidak ikut ter-stage.',
+          'Jalankan plugin github-push: add, commit jelas, dan push ke main.',
+          'Laporkan status ke CEO Reyno.',
+        ],
+      },
+      {
+        id: 'taufik',
+        name: 'Taufik Hidayat',
+        role: 'QA & Bug Auditor',
+        floor: 1,
+        division: 'coding',
+        file: 'coding/qa-taufik.md',
+        deskPos: new THREE.Vector3(8.5, 0, 2.2),
+        chairPos: new THREE.Vector3(8.5, 0, 3.2),
+        shirt: 0x5c4f3d,
+        pants: 0x1f1d1a,
+        hair: 0x1a1512,
+        skin: 0xcfa27c,
+        glasses: true,
+        hairStyle: 'parted',
+        specialty: 'Audit bug, Delivery Gate antislop, kebersihan komentar kode.',
+        keywords: ['test', 'bug', 'error', 'fix', 'audit', 'debug', 'komentar', 'antislop', 'antislop-code', 'slop'],
+        workflow: [
+          'Jalankan aturan antislop dan antislop-code tanpa mengubah logic.',
+          'Hapus komentar slop generik dan banner ASCII.',
+          'Verifikasi perbaikan bug.',
+        ],
+      },
+      {
+        id: 'dinda',
+        name: 'Dinda Lestari',
+        role: 'Creative Director',
+        floor: 2,
+        division: 'video-animation',
+        file: 'video-animation/director-dinda.md',
+        deskPos: new THREE.Vector3(-8.2, FLOOR_H, -2.0),
+        chairPos: new THREE.Vector3(-8.2, FLOOR_H, -1.0),
+        shirt: 0x7c4a32,
+        pants: 0x221b17,
+        hair: 0x1b1411,
+        skin: 0xdfb996,
+        glasses: false,
+        hairStyle: 'long',
+        specialty: 'Konsep cerita, naskah natural, storyboard per scene.',
+        keywords: ['storyboard', 'naskah', 'konsep', 'script', 'ide', 'sinopsis'],
+        workflow: [
+          'Susun hook 3 detik pertama yang kuat.',
+          'Tulis dialog natural sesuai audiens.',
+          'Output tabel storyboard per scene.',
+        ],
+      },
+      {
+        id: 'fajar',
+        name: 'Fajar Ramadhan',
+        role: '2D Motion Animator',
+        floor: 2,
+        division: 'video-animation',
+        file: 'video-animation/animator-fajar.md',
+        deskPos: new THREE.Vector3(-4.6, FLOOR_H, -2.0),
+        chairPos: new THREE.Vector3(-4.6, FLOOR_H, -1.0),
+        shirt: 0xb86f24,
+        pants: 0x241d15,
+        hair: 0x1c1612,
+        skin: 0xd6ac88,
+        glasses: false,
+        hairStyle: 'headband',
+        specialty: 'Animasi 2D 9:16 HTML5 Canvas, chibi motion, render Python lokal.',
+        keywords: ['animasi', '2d', 'motion', 'chibi', 'canvas', 'render', 'reels', 'tiktok', 'shorts', 'video'],
+        workflow: [
+          'Aktifkan plugin chibi-motion-2d (1080x1920 @ 30fps).',
+          'Bangun animasi prosedural di HTML5 Canvas tanpa Google Flow.',
+          'Render frame dan audio secara lokal via Python.',
+        ],
+      },
+      {
+        id: 'rizky',
+        name: 'Rizky Maulana',
+        role: 'Video Editor & Pacing',
+        floor: 2,
+        division: 'video-animation',
+        file: 'video-animation/editor-rizky.md',
+        deskPos: new THREE.Vector3(-8.2, FLOOR_H, 2.2),
+        chairPos: new THREE.Vector3(-8.2, FLOOR_H, 3.2),
+        shirt: 0x6b4f3a,
+        pants: 0x1e1a17,
+        hair: 0x181310,
+        skin: 0xd9b08c,
+        glasses: true,
+        hairStyle: 'cap',
+        specialty: 'Editing timeline, pacing, transisi, visual LED club.',
+        keywords: ['edit', 'capcut', 'clipchamp', 'cut', 'transisi', 'club', 'led', 'pacing'],
+        workflow: [
+          'Atur ritme potongan sesuai beat musik.',
+          'Pastikan teks layar ringkas dan terbaca di HP.',
+        ],
+      },
+      {
+        id: 'sinta',
+        name: 'Sinta Kartika',
+        role: 'Audio & Voiceover',
+        floor: 2,
+        division: 'video-animation',
+        file: 'video-animation/audio-sinta.md',
+        deskPos: new THREE.Vector3(7.6, FLOOR_H, -1.8),
+        chairPos: new THREE.Vector3(7.6, FLOOR_H, -0.85),
+        shirt: 0x4b5c58,
+        pants: 0x1a1f1e,
+        hair: 0x221915,
+        skin: 0xe3bfa0,
+        glasses: false,
+        hairStyle: 'headphones',
+        specialty: 'Arahan voiceover, SFX, mixing musik latar.',
+        keywords: ['audio', 'voiceover', 'sfx', 'musik', 'dubbing', 'suara', 'vo'],
+        workflow: [
+          'Tentukan intonasi voiceover per adegan.',
+          'Jaga dialog jernih di atas musik latar.',
+        ],
+      },
+      {
+        id: 'galih',
+        name: 'Galih Permana',
+        role: 'Technical Scene Scripter',
+        floor: 2,
+        division: 'video-animation',
+        file: 'video-animation/prompt-galih.md',
+        deskPos: new THREE.Vector3(-4.6, FLOOR_H, 2.2),
+        chairPos: new THREE.Vector3(-4.6, FLOOR_H, 3.2),
+        shirt: 0x5d4a57,
+        pants: 0x1f1a1d,
+        hair: 0x171412,
+        skin: 0xd6ac88,
+        glasses: true,
+        hairStyle: 'parted',
+        specialty: 'Blueprint scene lokal, palet warna, layer SVG/Canvas.',
+        keywords: ['scene', 'aset', 'layout', 'layer', 'svg', 'konsistensi', 'karakter'],
+        workflow: [
+          'Kunci palet warna dan urutan layer untuk semua scene.',
+          'Sediakan struktur aset SVG/Canvas lokal untuk Fajar.',
+        ],
+      },
+    ];
+
+    const defaultPlugins = [
+      {
+        id: 'github-push',
+        ownerId: 'nadia',
+        ownerName: 'Nadia Putri',
+        keywords: ['push', 'github', 'git', 'commit', 'branch', 'repo', 'repository'],
+        sop: '1. git status\n2. Pastikan tidak ada file .env/secret\n3. git add .\n4. git commit -m "<pesan>"\n5. git push origin main',
+      },
+      {
+        id: 'chibi-motion-2d',
+        ownerId: 'fajar',
+        ownerName: 'Fajar Ramadhan',
+        keywords: ['chibi', 'animasi', '2d', 'motion', 'canvas', '9:16', 'video'],
+        sop: '1. Target 1080x1920 (9:16 @ 30fps).\n2. Animasi prosedural HTML5 Canvas.\n3. Render lokal via Python tanpa Google Flow.',
+      },
+      {
+        id: 'antislop',
+        ownerId: 'taufik',
+        ownerName: 'Taufik Hidayat',
+        keywords: ['antislop', 'slop', 'audit', 'delivery gate'],
+        sop: '1. Terapkan mode DURING saat membangun UI/kode.\n2. Hindari pola generik AI dan pastikan semua tombol berfungsi.\n3. Jalankan Delivery Gate sebelum rilis.',
+      },
+      {
+        id: 'antislop-ui',
+        ownerId: 'bima',
+        ownerName: 'Bima Pratama',
+        keywords: ['ui', 'warna', 'kontras', 'desain', 'antislop-ui'],
+        sop: '1. Batasi palet 2-3 warna inti + 1 aksen.\n2. Hindari neon/glassmorphism berlebihan.\n3. Jaga kontras teks WCAG AA.',
+      },
+      {
+        id: 'antislop-layoutmobile',
+        ownerId: 'arya',
+        ownerName: 'Arya Saputra',
+        keywords: ['mobile', 'hp', 'overflow', 'reflow', 'layout', 'tap target'],
+        sop: '1. Nol horizontal overflow di layar HP.\n2. Tap target minimal 44px.\n3. Reflow grid rapi di semua ukuran layar.',
+      },
+      {
+        id: 'antislop-code',
+        ownerId: 'taufik',
+        ownerName: 'Taufik Hidayat',
+        keywords: ['komentar', 'comment', 'rapikan', 'bersih', 'antislop-code'],
+        sop: '1. Hapus komentar slop, banner ASCII, dan emoji dekoratif.\n2. Pertahankan komentar arsitektur & edge case.\n3. Jangan ubah logic kode.',
+      },
+    ];
+
+    const floorWaypoints = {
+      1: [
+        new THREE.Vector3(-2.6, 0, -0.5),
+        new THREE.Vector3(-2.6, 0, 2.2),
+        new THREE.Vector3(-2.6, 0, 4.4),
+        new THREE.Vector3(2.8, 0, -0.5),
+        new THREE.Vector3(2.8, 0, 3.8),
+        new THREE.Vector3(5.6, 0, -2.5),
+        new THREE.Vector3(8.0, 0, -2.5),
+        new THREE.Vector3(6.8, 0, -1.0),
+        new THREE.Vector3(-6.6, 0, 4.8),
+      ],
+      2: [
+        new THREE.Vector3(-2.6, FLOOR_H, -0.4),
+        new THREE.Vector3(-2.6, FLOOR_H, 2.4),
+        new THREE.Vector3(-2.6, FLOOR_H, 4.6),
+        new THREE.Vector3(2.9, FLOOR_H, 2.2),
+        new THREE.Vector3(5.5, FLOOR_H, 2.8),
+        new THREE.Vector3(7.4, FLOOR_H, 3.6),
+        new THREE.Vector3(-6.4, FLOOR_H, 4.8),
+      ],
+    };
+
+    let plugins = loadPlugins();
+    let commandHistory = loadHistory();
+    let pendingAttachments = [];
+    let groupChatSession = null;
+    let groupChatTimers = [];
+    let activeSopId = null;
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[m]));
+    }
+
+    function loadPlugins() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultPlugins.map((p) => ({ ...p }));
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length ? parsed : defaultPlugins.map((p) => ({ ...p }));
+      } catch (e) {
+        return defaultPlugins.map((p) => ({ ...p }));
+      }
+    }
+
+    function savePlugins() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(plugins));
+      } catch (e) {}
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(commandHistory.slice(0, 30)));
+      } catch (e) {}
+    }
+
+    function renderCommandHistory() {
+      const list = document.getElementById('commandHistoryList');
+      const countEl = document.getElementById('historyCount');
+      if (countEl) countEl.textContent = String(commandHistory.length);
+      if (!list) return;
+      if (!commandHistory.length) {
+        list.innerHTML = `<p class="text-[11px] text-muted">Belum ada perintah dikirim.</p>`;
+        return;
+      }
+      list.innerHTML = commandHistory
+        .map((item) => {
+          const attInfo = item.attachments && item.attachments.length
+            ? `<div class="flex flex-wrap gap-1 mt-1">${item.attachments.map((a) => `<span class="px-1.5 py-0.5 rounded bg-base border border-line text-[9.5px] font-mono text-muted">${escapeHtml(a.name)}</span>`).join('')}</div>`
+            : '';
+          const staffInfo = item.staffNames && item.staffNames.length
+            ? `<p class="text-[10px] text-brass mt-1">${escapeHtml(item.staffNames.join(', '))}</p>`
+            : '';
+          return `
+            <div class="p-2.5 rounded-md bg-surface border border-line">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-xs text-ink break-words">${escapeHtml(item.text)}</p>
+                <span class="text-[9.5px] text-muted shrink-0">${escapeHtml(item.time)}</span>
+              </div>
+              ${attInfo}
+              ${staffInfo}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function addCommandToHistory(text, attachments, staffNames) {
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      commandHistory.unshift({
+        id: `cmd-${Date.now()}`,
+        text,
+        time,
+        attachments: attachments.map((a) => ({ name: a.name, category: a.category, size: a.size })),
+        staffNames,
+      });
+      saveHistory();
+      renderCommandHistory();
+    }
+
+    function addAttachments(fileList, category) {
+      Array.from(fileList || []).forEach((file) => {
+        const isImg = category === 'image' || (file.type && file.type.startsWith('image/'));
+        const isVid = category === 'video' || (file.type && file.type.startsWith('video/'));
+        pendingAttachments.push({
+          id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name,
+          type: file.type || (file.name.toLowerCase().endsWith('.zip') ? 'application/zip' : 'application/octet-stream'),
+          size: file.size || 0,
+          category: isImg ? 'image' : isVid ? 'video' : 'file',
+          previewUrl: isImg ? URL.createObjectURL(file) : '',
+        });
+      });
+      renderAttachmentPreviews();
+    }
+
+    function removeAttachment(id) {
+      const idx = pendingAttachments.findIndex((a) => a.id === id);
+      if (idx === -1) return;
+      if (pendingAttachments[idx].previewUrl) URL.revokeObjectURL(pendingAttachments[idx].previewUrl);
+      pendingAttachments.splice(idx, 1);
+      renderAttachmentPreviews();
+    }
+
+    function clearAttachments() {
+      pendingAttachments.forEach((a) => {
+        if (a.previewUrl) URL.revokeObjectURL(a.previewUrl);
+      });
+      pendingAttachments = [];
+      renderAttachmentPreviews();
+    }
+
+    function renderAttachmentPreviews() {
+      const wrap = document.getElementById('attachmentPreviewList');
+      if (!wrap) return;
+      if (!pendingAttachments.length) {
+        wrap.innerHTML = '';
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = pendingAttachments
+        .map((a) => {
+          const badge = a.category === 'video' ? 'VID' : a.name.toLowerCase().endsWith('.zip') ? 'ZIP' : 'FILE';
+          const thumb = a.category === 'image' && a.previewUrl
+            ? `<img src="${a.previewUrl}" alt="${escapeHtml(a.name)}" class="w-8 h-8 rounded object-cover border border-line shrink-0" />`
+            : `<div class="w-8 h-8 rounded bg-base border border-line flex items-center justify-center text-[9px] font-bold text-brass shrink-0">${badge}</div>`;
+          return `
+            <div class="flex items-center gap-2 px-2 py-1 rounded bg-surface border border-line max-w-[190px]">
+              ${thumb}
+              <div class="min-w-0">
+                <p class="text-[10.5px] text-ink truncate">${escapeHtml(a.name)}</p>
+                <p class="text-[9.5px] text-muted">${formatFileSize(a.size)}</p>
+              </div>
+              <button type="button" data-remove-att="${a.id}" class="text-muted hover:text-brass text-xs font-bold px-1 cursor-pointer">&times;</button>
+            </div>
+          `;
+        })
+        .join('');
+      wrap.querySelectorAll('[data-remove-att]').forEach((btn) =>
+        btn.addEventListener('click', () => removeAttachment(btn.dataset.removeAtt))
+      );
+    }
+
+    function loadGithubConfig() {
+      try {
+        const raw = localStorage.getItem(GH_STORAGE_KEY);
+        if (!raw) return { user: 'ReyAdam', token: '' };
+        const parsed = JSON.parse(raw);
+        return { user: parsed.user || 'ReyAdam', token: parsed.token || '' };
+      } catch (e) {
+        return { user: 'ReyAdam', token: '' };
+      }
+    }
+
+    function saveGithubConfig(cfg) {
+      try {
+        localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(cfg));
+      } catch (e) {}
+      updateGithubStatusUI();
+    }
+
+    function updateGithubStatusUI() {
+      const cfg = loadGithubConfig();
+      const connected = Boolean(cfg.token && cfg.token.trim().length > 0);
+      const pill = document.getElementById('ghStatusPill');
+      const badge = document.getElementById('ghDetailsBadge');
+      const userEl = document.getElementById('ghUserInput');
+      const tokenEl = document.getElementById('ghTokenInput');
+
+      if (userEl && !userEl.matches(':focus')) userEl.value = cfg.user;
+      if (tokenEl && !tokenEl.matches(':focus')) tokenEl.value = cfg.token;
+
+      if (pill) {
+        pill.textContent = connected ? 'GitHub: Terhubung' : 'GitHub: Belum Terhubung';
+        pill.className = connected
+          ? 'px-2 py-1 rounded border border-brass bg-brass/15 text-[10px] font-semibold text-brass whitespace-nowrap'
+          : 'px-2 py-1 rounded border border-line bg-surface text-[10px] font-semibold text-muted whitespace-nowrap';
+      }
+      if (badge) {
+        badge.textContent = connected ? `@${cfg.user}` : 'Belum Terhubung';
+        badge.className = connected ? 'text-[10px] font-semibold text-brass' : 'text-[10px] font-medium text-muted';
+      }
+    }
+
+    function clearGroupChatTimers() {
+      groupChatTimers.forEach((t) => clearTimeout(t));
+      groupChatTimers = [];
+    }
+
+    function renderGroupChat() {
+      const badge = document.getElementById('gcBadge');
+      const statusBadge = document.getElementById('gcStatusBadge');
+      const membersText = document.getElementById('gcMembersText');
+      const msgWrap = document.getElementById('gcMessages');
+      if (!msgWrap) return;
+
+      if (!groupChatSession) {
+        if (badge) badge.textContent = '0';
+        return;
+      }
+
+      if (badge) {
+        badge.textContent = String(groupChatSession.messages.length);
+        badge.className = 'ml-0.5 inline-flex items-center justify-center px-1.5 py-0.2 rounded-full bg-brass text-[9.5px] font-bold text-base';
+      }
+      if (statusBadge) {
+        statusBadge.textContent = 'Aktif';
+        statusBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-brass/20 border border-brass text-brass font-semibold';
+      }
+      if (membersText) {
+        membersText.textContent = `Anggota: CEO Reyno, ${groupChatSession.memberNames.join(', ')}`;
+      }
+
+      msgWrap.innerHTML = groupChatSession.messages
+        .map((m) => {
+          const isCeo = m.senderId === 'reyno';
+          return `
+            <div class="flex flex-col ${isCeo ? 'items-end' : 'items-start'}">
+              <div class="max-w-[88%] px-3 py-2 rounded-lg border ${isCeo ? 'bg-brass/20 border-brass/50 text-ink' : 'bg-surface border-line text-ink'}">
+                <div class="flex items-center justify-between gap-2 mb-0.5">
+                  <span class="text-[10px] font-bold ${isCeo ? 'text-brass' : 'text-ink'}">${escapeHtml(m.senderName)}</span>
+                  <span class="text-[9px] text-muted">${escapeHtml(m.time)}</span>
+                </div>
+                <p class="text-[11.5px] leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(m.text)}</p>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      msgWrap.scrollTop = msgWrap.scrollHeight;
+    }
+
+    function pushGroupMessage(senderId, senderName, text) {
+      if (!groupChatSession) return;
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      groupChatSession.messages.push({ senderId, senderName, text, time });
+      renderGroupChat();
+    }
+
+    function startGroupChatSession(staffIds, commandText, attachments) {
+      clearGroupChatTimers();
+      const members = staffIds.map((id) => getEntityById(id)).filter(Boolean);
+      groupChatSession = {
+        memberIds: members.map((m) => m.id),
+        memberNames: members.map((m) => m.name),
+        messages: [],
+      };
+      const attSummary = attachments.length
+        ? `\nLampiran (${attachments.length}): ${attachments.map((a) => a.name).join(', ')}`
+        : '';
+      pushGroupMessage('reyno', 'CEO Reyno', `Tugas tim: ${commandText}${attSummary}`);
+
+      members.forEach((m, idx) => {
+        const t = setTimeout(() => {
+          pushGroupMessage(m.id, m.name, `Siap CEO! Saya (${m.role}) mulai mengerjakan bagian saya sekarang.`);
+        }, 900 + idx * 1400);
+        groupChatTimers.push(t);
+      });
+    }
+
+    // Scene setup
+    const container = document.getElementById('sceneContainer');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#111315');
+    scene.fog = new THREE.Fog('#111315', 38, 86);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(16, 17, 30);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 6.2, 0);
+    controls.minDistance = 6;
+    controls.maxDistance = 54;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+    // Shared materials
+    const matMarble = new THREE.MeshStandardMaterial({ color: 0x1b1f25, roughness: 0.25, metalness: 0.12 });
+    const matSlate = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.72, metalness: 0.08 });
+    const matObsidian = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.45, metalness: 0.2 });
+    const matWalnut = new THREE.MeshStandardMaterial({ color: 0x4b3322, roughness: 0.55, metalness: 0.05 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xe58e26, roughness: 0.3, metalness: 0.75 });
+    const matGlass = new THREE.MeshStandardMaterial({
+      color: 0x9cb3c9,
+      roughness: 0.1,
+      metalness: 0.2,
+      transparent: true,
+      opacity: 0.18,
+    });
+    const matLeaf = new THREE.MeshStandardMaterial({ color: 0x2d5a3c, roughness: 0.8 });
+
+    // Lighting
+    scene.add(new THREE.HemisphereLight(0xdbe4f0, 0x1a1c20, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.45);
+    keyLight.position.set(18, 28, 18);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 70;
+    const sc = 22;
+    keyLight.shadow.camera.left = -sc;
+    keyLight.shadow.camera.right = sc;
+    keyLight.shadow.camera.top = sc;
+    keyLight.shadow.camera.bottom = -sc;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x7c97b8, 0.45);
+    rimLight.position.set(-20, 14, -18);
+    scene.add(rimLight);
+
+    const plaza = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.9 }));
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.y = -0.3;
+    plaza.receiveShadow = true;
+    scene.add(plaza);
+
+    const clickableMeshes = [];
+
+    function addBox(w, h, d, x, y, z, mat, cast = true, receive = true) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = cast;
+      m.receiveShadow = receive;
+      scene.add(m);
+      return m;
+    }
+
+    function addPlant(x, y, z) {
+      addBox(0.65, 0.65, 0.65, x, y + 0.32, z, matObsidian);
+      addBox(0.85, 0.9, 0.85, x, y + 1.0, z, matLeaf);
+      addBox(0.5, 0.55, 0.5, x, y + 1.55, z, matLeaf);
+    }
+
+    for (let f = 0; f < 3; f++) {
+      const y = f * FLOOR_H;
+      addBox(FLOOR_W, 0.35, FLOOR_D, 0, y - 0.175, 0, matMarble, false, true);
+      addBox(FLOOR_W, 0.08, FLOOR_D, 0, y - 0.36, 0, matWalnut, false, false);
+      addBox(FLOOR_W + 0.12, 0.07, 0.08, 0, y - 0.14, FLOOR_D / 2, matBrass, false, false);
+      addBox(FLOOR_W, FLOOR_H - 0.35, 0.35, 0, y + (FLOOR_H - 0.35) / 2, -FLOOR_D / 2, matSlate, true, true);
+      addBox(0.1, 1.05, FLOOR_D, -FLOOR_W / 2, y + 0.52, 0, matGlass, false, false);
+      addBox(0.1, 1.05, FLOOR_D, FLOOR_W / 2, y + 0.52, 0, matGlass, false, false);
+      addBox(FLOOR_W, 0.95, 0.08, 0, y + 0.48, FLOOR_D / 2, matGlass, false, false);
+      const pLight = new THREE.PointLight(0xffcf8b, 1.15, 22, 1.5);
+      pLight.position.set(0, y + FLOOR_H - 0.9, 0);
+      scene.add(pLight);
+    }
+
+    const colH = FLOOR_H * 3;
+    [
+      [-FLOOR_W / 2, -FLOOR_D / 2],
+      [FLOOR_W / 2, -FLOOR_D / 2],
+      [-FLOOR_W / 2, FLOOR_D / 2],
+      [FLOOR_W / 2, FLOOR_D / 2],
+    ].forEach(([cx, cz]) => addBox(0.45, colH, 0.45, cx, colH / 2 - 0.17, cz, matObsidian));
+
+    addBox(2.2, colH, 2.2, 0, colH / 2 - 0.17, -4.8, matGlass, false, false);
+    addBox(2.3, 0.18, 2.3, 0, colH - 0.1, -4.8, matObsidian);
+    addBox(0.12, colH, 0.12, -1.1, colH / 2, -3.7, matBrass);
+    addBox(0.12, colH, 0.12, 1.1, colH / 2, -3.7, matBrass);
+
+    function buildStairFlight(yStart, yEnd, xCenter) {
+      const steps = 11;
+      const zStart = 1.6;
+      const zEnd = -3.4;
+      for (let i = 0; i < steps; i++) {
+        const t = i / (steps - 1);
+        const sy = yStart + t * (yEnd - yStart);
+        const sz = zStart + t * (zEnd - zStart);
+        addBox(1.8, 0.14, 0.42, xCenter, sy, sz, matWalnut);
+      }
+      addBox(0.08, 1.0, 5.2, xCenter - 0.92, (yStart + yEnd) / 2 + 0.5, -0.9, matGlass, false, false);
+      addBox(0.08, 1.0, 5.2, xCenter + 0.92, (yStart + yEnd) / 2 + 0.5, -0.9, matGlass, false, false);
+    }
+    buildStairFlight(0.25, FLOOR_H - 0.1, -0.8);
+    buildStairFlight(FLOOR_H + 0.25, FLOOR_H * 2 - 0.1, 0.8);
+
+    // Lantai 1 props
+    for (let i = 0; i < 3; i++) {
+      addBox(1.1, 3.2, 0.9, 6.2 + i * 1.4, 1.6, -5.8, matObsidian);
+      addBox(0.85, 0.12, 0.08, 6.2 + i * 1.4, 2.5, -5.32, matBrass);
+      addBox(0.85, 0.08, 0.08, 6.2 + i * 1.4, 1.8, -5.32, new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    }
+    addBox(4.2, 2.0, 0.12, -6.5, 2.3, -6.7, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
+    addBox(4.4, 2.2, 0.08, -6.5, 2.3, -6.76, matWalnut);
+    addBox(3.0, 0.9, 0.9, 6.8, 0.45, -2.8, matWalnut);
+    addBox(0.7, 0.7, 0.6, 5.8, 1.25, -2.8, matObsidian);
+    addBox(1.8, 0.48, 1.1, 6.8, 0.24, -0.8, matSlate);
+    addPlant(10.6, 0, -5.6);
+    addPlant(-10.8, 0, 5.6);
+
+    // Lantai 2 props
+    addBox(3.2, 3.8, 3.0, 7.6, FLOOR_H + 1.9, -2.2, matGlass, false, false);
+    addBox(3.3, 0.2, 3.1, 7.6, FLOOR_H + 3.8, -2.2, matObsidian);
+    addBox(0.35, 3.8, 0.35, 6.0, FLOOR_H + 1.9, -0.7, matWalnut);
+    addBox(0.35, 3.8, 0.35, 9.2, FLOOR_H + 1.9, -0.7, matWalnut);
+    addBox(5.6, 2.6, 0.18, -6.4, FLOOR_H + 2.5, -6.65, matObsidian);
+    addBox(5.1, 2.15, 0.06, -6.4, FLOOR_H + 2.5, -6.54, new THREE.MeshStandardMaterial({ color: 0x262b33, emissive: 0xe58e26, emissiveIntensity: 0.18 }));
+    addBox(3.4, 2.0, 0.12, 3.8, FLOOR_H + 2.3, -6.68, new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.75 }));
+    addPlant(10.6, FLOOR_H, 5.2);
+    addPlant(-10.8, FLOOR_H, 5.2);
+
+    // Lantai 3 props
+    addBox(3.6, 0.9, 1.6, -4.5, FLOOR_H * 2 + 0.45, -2.5, matWalnut);
+    addBox(1.8, 0.9, 0.12, -4.5, FLOOR_H * 2 + 1.25, -2.9, matObsidian);
+    addBox(5.2, 0.18, 2.2, 5.2, FLOOR_H * 2 + 0.85, 0.6, matWalnut);
+    addBox(0.3, 0.85, 0.3, 3.2, FLOOR_H * 2 + 0.42, 0.6, matObsidian);
+    addBox(0.3, 0.85, 0.3, 7.2, FLOOR_H * 2 + 0.42, 0.6, matObsidian);
+    [3.8, 5.2, 6.6].forEach((px) => {
+      addBox(0.04, 1.3, 0.04, px, FLOOR_H * 2 + 4.4, 0.6, matObsidian, false, false);
+      addBox(0.45, 0.22, 0.45, px, FLOOR_H * 2 + 3.7, 0.6, matBrass, false, false);
+    });
+    addPlant(-10.6, FLOOR_H * 2, -5.2);
+    addPlant(-10.6, FLOOR_H * 2, 5.2);
+    addPlant(10.6, FLOOR_H * 2, -5.2);
+    addPlant(10.6, FLOOR_H * 2, 5.2);
+
+    const deskLamps = new Map();
+    function createDesk(agent) {
+      const { x, y, z } = agent.deskPos;
+      const top = addBox(2.3, 0.12, 1.15, x, y + 0.82, z, matWalnut);
+      top.userData.entityId = agent.id;
+      clickableMeshes.push(top);
+
+      addBox(0.1, 0.82, 0.95, x - 1.0, y + 0.41, z, matObsidian);
+      addBox(0.1, 0.82, 0.95, x + 1.0, y + 0.41, z, matObsidian);
+      addBox(0.95, 0.56, 0.07, x, y + 1.25, z - 0.25, matObsidian);
+      const screen = addBox(0.86, 0.46, 0.02, x, y + 1.25, z - 0.2, new THREE.MeshStandardMaterial({ color: 0x1e2228, emissive: 0x262b33, emissiveIntensity: 0.4 }));
+      addBox(0.66, 0.12, 0.66, agent.chairPos.x, y + 0.48, agent.chairPos.z, matObsidian);
+      addBox(0.66, 0.68, 0.12, agent.chairPos.x, y + 0.86, agent.chairPos.z + 0.3, matObsidian);
+      const lampMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, emissive: 0xe58e26, emissiveIntensity: 0.08 });
+      const lampMesh = addBox(0.24, 0.28, 0.24, x + 0.85, y + 1.02, z - 0.25, lampMat);
+      deskLamps.set(agent.id, { mesh: lampMesh, mat: lampMat, screenMat: screen.material });
+    }
+
+    function createFaceTexture(skinHex, glasses, expr, blink = false) {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#' + skinHex.toString(16).padStart(6, '0');
+      ctx.fillRect(0, 0, 64, 64);
+
+      ctx.fillStyle = 'rgba(20, 16, 14, 0.18)';
+      ctx.fillRect(0, 0, 64, 10);
+
+      ctx.fillStyle = '#1d1612';
+      if (expr === 'work') {
+        ctx.save();
+        ctx.translate(18, 22);
+        ctx.rotate(0.22);
+        ctx.fillRect(-7, -2, 14, 4);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(46, 22);
+        ctx.rotate(-0.22);
+        ctx.fillRect(-7, -2, 14, 4);
+        ctx.restore();
+      } else {
+        ctx.fillRect(11, 19, 13, 3);
+        ctx.fillRect(40, 19, 13, 3);
+      }
+
+      if (blink) {
+        ctx.fillStyle = '#161616';
+        ctx.fillRect(13, 30, 10, 3);
+        ctx.fillRect(41, 30, 10, 3);
+      } else if (expr === 'done') {
+        ctx.fillStyle = '#161616';
+        ctx.fillRect(13, 27, 10, 9);
+        ctx.fillRect(15, 29, 4, 4);
+        ctx.fillRect(41, 30, 10, 3);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(12, 26, 12, 9);
+        ctx.fillRect(40, 26, 12, 9);
+        ctx.fillStyle = '#161616';
+        ctx.fillRect(15, 27, 6, 7);
+        ctx.fillRect(43, 27, 6, 7);
+      }
+
+      if (glasses) {
+        ctx.strokeStyle = '#111315';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(10, 24, 16, 13);
+        ctx.strokeRect(38, 24, 16, 13);
+        ctx.beginPath();
+        ctx.moveTo(26, 30);
+        ctx.lineTo(38, 30);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#3b1f1b';
+      if (expr === 'chat') {
+        ctx.fillRect(23, 44, 18, 9);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(25, 45, 14, 3);
+      } else if (expr === 'work') {
+        ctx.fillRect(24, 47, 16, 4);
+      } else if (expr === 'done') {
+        ctx.fillRect(21, 44, 22, 8);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(23, 45, 18, 3);
+      } else {
+        ctx.fillRect(25, 47, 14, 3);
+        ctx.fillRect(23, 45, 3, 3);
+        ctx.fillRect(38, 45, 3, 3);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createVoxelAvatar(data) {
+      const root = new THREE.Group();
+      root.userData.entityId = data.id;
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: data.skin, roughness: 0.72 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: data.shirt, roughness: 0.8 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: data.pants, roughness: 0.85 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: data.hair, roughness: 0.85 });
+
+      const faceTextures = {
+        idle: createFaceTexture(data.skin, data.glasses, 'idle', false),
+        blink: createFaceTexture(data.skin, data.glasses, 'idle', true),
+        chat: createFaceTexture(data.skin, data.glasses, 'chat', false),
+        work: createFaceTexture(data.skin, data.glasses, 'work', false),
+        done: createFaceTexture(data.skin, data.glasses, 'done', false),
+      };
+      const faceMat = new THREE.MeshStandardMaterial({ map: faceTextures.idle, roughness: 0.6 });
+
+      const legGeo = new THREE.BoxGeometry(0.24, 0.56, 0.24);
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+      leftLeg.position.set(-0.14, 0.28, 0);
+      leftLeg.castShadow = true;
+      const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+      rightLeg.position.set(0.14, 0.28, 0);
+      rightLeg.castShadow = true;
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.28), shirtMat);
+      torso.position.set(0, 0.9, 0);
+      torso.castShadow = true;
+      torso.userData.entityId = data.id;
+      clickableMeshes.push(torso);
+
+      const armGeo = new THREE.BoxGeometry(0.2, 0.6, 0.22);
+      const leftArm = new THREE.Mesh(armGeo, shirtMat);
+      leftArm.position.set(-0.4, 0.92, 0);
+      leftArm.castShadow = true;
+      const rightArm = new THREE.Mesh(armGeo, shirtMat);
+      rightArm.position.set(0.4, 0.92, 0);
+      rightArm.castShadow = true;
+
+      const headMats = [skinMat, skinMat, hairMat, skinMat, faceMat, hairMat];
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.54), headMats);
+      head.position.set(0, 1.54, 0);
+      head.castShadow = true;
+      head.userData.entityId = data.id;
+      clickableMeshes.push(head);
+
+      if (data.hairStyle === 'crown') {
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.58), matBrass);
+        crown.position.set(0, 1.84, 0);
+        root.add(crown);
+      } else if (data.hairStyle === 'cap') {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.16, 0.58), matObsidian);
+        cap.position.set(0, 1.8, 0);
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.06, 0.24), matObsidian);
+        brim.position.set(0, 1.74, 0.34);
+        root.add(cap, brim);
+      } else if (data.hairStyle === 'long') {
+        const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.56, 0.2), hairMat);
+        backHair.position.set(0, 1.44, -0.22);
+        root.add(backHair);
+      } else if (data.hairStyle === 'headphones') {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.16), matBrass);
+        band.position.set(0, 1.82, 0);
+        const earL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.24), matObsidian);
+        earL.position.set(-0.31, 1.54, 0);
+        const earR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.24), matObsidian);
+        earR.position.set(0.31, 1.54, 0);
+        root.add(band, earL, earR);
+      } else if (data.hairStyle === 'headband') {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.09, 0.57), matBrass);
+        band.position.set(0, 1.7, 0);
+        root.add(band);
+      } else {
+        const topHair = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.58), hairMat);
+        topHair.position.set(0, 1.82, 0);
+        root.add(topHair);
+      }
+
+      root.add(leftLeg, rightLeg, torso, leftArm, rightArm, head);
+      scene.add(root);
+
+      return {
+        root,
+        leftLeg,
+        rightLeg,
+        leftArm,
+        rightArm,
+        head,
+        faceMat,
+        faceTextures,
+        currentExpr: 'idle',
+        setExpression(expr) {
+          if (this.currentExpr === expr) return;
+          this.currentExpr = expr;
+          this.faceMat.map = this.faceTextures[expr] || this.faceTextures.idle;
+          this.faceMat.needsUpdate = true;
+        },
+      };
+    }
+
+    const overlayLayer = document.getElementById('overlayLayer');
+    function createOverlayTag(entity, isCeo = false) {
+      const el = document.createElement('div');
+      el.className = 'world-tag';
+      const bubble = document.createElement('div');
+      bubble.className = 'speech-bubble hidden';
+      const badge = document.createElement('div');
+      badge.className = 'task-badge hidden';
+      const pill = document.createElement('div');
+      pill.className = `name-pill${isCeo ? ' ceo' : ''}`;
+      pill.textContent = isCeo ? 'CEO Reyno' : entity.name.split(' ')[0];
+      el.append(bubble, badge, pill);
+      el.addEventListener('click', () => focusAndOpenEntity(entity.id));
+      overlayLayer.appendChild(el);
+      return { el, bubble, badge, pill };
+    }
+
+    const ceoAvatar = createVoxelAvatar(ceoData);
+    ceoAvatar.root.position.copy(ceoData.chairPos);
+    const ceoTag = createOverlayTag(ceoData, true);
+
+    const staff = initialAgents.map((a) => {
+      createDesk(a);
+      const avatar = createVoxelAvatar(a);
+      const wps = floorWaypoints[a.floor];
+      const startWp = wps[Math.floor(Math.random() * wps.length)];
+      avatar.root.position.set(startWp.x + (Math.random() - 0.5) * 0.6, startWp.y, startWp.z + (Math.random() - 0.5) * 0.6);
+      const tag = createOverlayTag(a, false);
+      return {
+        ...a,
+        avatar,
+        tag,
+        state: 'idle',
+        targetPos: startWp.clone(),
+        chatText: '',
+        chatTimer: 0,
+        reportTimer: 0,
+        blinkTimer: 1.5 + Math.random() * 3.5,
+        idleWait: Math.random() * 2,
+        activeTaskLabel: '',
+      };
+    });
+
+    function getEntityById(id) {
+      if (id === ceoData.id) return ceoData;
+      return staff.find((s) => s.id === id) || null;
+    }
+
+    function updateSummaryText() {
+      const working = staff.filter((s) => s.state === 'work' || s.state === 'toDesk' || s.state === 'toManager' || s.state === 'reporting').length;
+      const free = staff.length - working;
+      const el = document.getElementById('liveSummaryText');
+      if (el) el.textContent = `3 Lantai · ${working} Bekerja / Lapor · ${free} Santai / Ngobrol`;
+    }
+
+    function assignStaffToWork(ids, label = 'Bekerja') {
+      ids.forEach((id) => {
+        const s = staff.find((item) => item.id === id);
+        if (!s) return;
+        s.state = 'toDesk';
+        s.activeTaskLabel = label;
+        s.chatText = '';
+        s.reportTimer = 0;
+        s.avatar.root.position.y = s.chairPos.y;
+        s.targetPos.copy(s.chairPos);
+        const lamp = deskLamps.get(s.id);
+        if (lamp) {
+          lamp.mat.emissiveIntensity = 1.6;
+          lamp.screenMat.emissive.setHex(0xe58e26);
+          lamp.screenMat.emissiveIntensity = 0.55;
+        }
+      });
+      updateSummaryText();
+      renderStaffList();
+    }
+
+    function completeAllTasks() {
+      let reportIndex = 0;
+      const completedNames = [];
+      staff.forEach((s) => {
+        if (s.state === 'work' || s.state === 'toDesk') {
+          s.state = 'toManager';
+          s.activeTaskLabel = 'Lapor CEO';
+          s.chatText = '';
+          s.reportTimer = 0;
+          const slotX = -4.5 + (reportIndex % 3 - 1) * 1.15;
+          const slotZ = -0.75 + Math.floor(reportIndex / 3) * 0.9;
+          s.avatar.root.position.set(slotX, FLOOR_H * 2, slotZ + 3.2);
+          s.targetPos.set(slotX, FLOOR_H * 2, slotZ);
+          reportIndex += 1;
+          completedNames.push(s.name);
+          const lamp = deskLamps.get(s.id);
+          if (lamp) {
+            lamp.mat.emissiveIntensity = 0.08;
+            lamp.screenMat.emissive.setHex(0x262b33);
+            lamp.screenMat.emissiveIntensity = 0.4;
+          }
+          if (groupChatSession && groupChatSession.memberIds.includes(s.id)) {
+            pushGroupMessage(s.id, s.name, 'Tugas saya sudah selesai! Sedang menuju ruang CEO Reyno di Lt. 3 untuk melapor.');
+          }
+        }
+      });
+      if (completedNames.length > 0) {
+        applyCameraPreset('floor3');
+      }
+      updateSummaryText();
+      renderStaffList();
+    }
+
+    function updateLivingAI(dt, elapsed) {
+      ceoAvatar.head.rotation.y = Math.sin(elapsed * 0.6) * 0.25;
+      ceoAvatar.setExpression(Math.sin(elapsed * 0.4) > 0.96 ? 'blink' : 'idle');
+
+      staff.forEach((s) => {
+        const av = s.avatar;
+
+        if (s.state === 'reporting') {
+          s.reportTimer -= dt;
+          av.setExpression('done');
+          av.root.lookAt(ceoAvatar.root.position.x, av.root.position.y, ceoAvatar.root.position.z);
+          av.leftLeg.rotation.x = 0;
+          av.rightLeg.rotation.x = 0;
+          av.leftArm.rotation.x = -0.5 + Math.sin(elapsed * 6) * 0.25;
+          av.rightArm.rotation.x = -0.5 - Math.sin(elapsed * 6) * 0.25;
+          if (s.reportTimer <= 0) {
+            s.state = 'idle';
+            s.chatText = '';
+            s.activeTaskLabel = '';
+            const wps = floorWaypoints[s.floor];
+            const wp = wps[Math.floor(Math.random() * wps.length)];
+            av.root.position.set(wp.x, wp.y, wp.z);
+            s.targetPos.copy(wp);
+            updateSummaryText();
+            renderStaffList();
+          }
+          return;
+        }
+
+        if (s.state === 'work') {
+          av.setExpression('work');
+          av.root.rotation.y = Math.PI;
+          av.leftLeg.rotation.x = -1.2;
+          av.rightLeg.rotation.x = -1.2;
+          av.leftArm.rotation.x = -0.85 + Math.sin(elapsed * 14) * 0.14;
+          av.rightArm.rotation.x = -0.85 + Math.cos(elapsed * 14) * 0.14;
+          return;
+        }
+
+        if (s.state === 'chat') {
+          s.chatTimer -= dt;
+          av.setExpression('chat');
+          av.leftLeg.rotation.x = 0;
+          av.rightLeg.rotation.x = 0;
+          av.leftArm.rotation.x = Math.sin(elapsed * 4) * 0.25;
+          av.rightArm.rotation.x = -Math.sin(elapsed * 4) * 0.25;
+          if (s.chatTimer <= 0) {
+            s.state = 'idle';
+            s.chatText = '';
+            const wps = floorWaypoints[s.floor];
+            s.targetPos.copy(wps[Math.floor(Math.random() * wps.length)]);
+          }
+          return;
+        }
+
+        s.blinkTimer -= dt;
+        if (s.blinkTimer <= 0) {
+          av.setExpression('blink');
+          if (s.blinkTimer <= -0.14) {
+            av.setExpression(s.state === 'toDesk' ? 'work' : s.state === 'toManager' ? 'done' : 'idle');
+            s.blinkTimer = 2.2 + Math.random() * 3.5;
+          }
+        } else {
+          av.setExpression(s.state === 'toDesk' ? 'work' : s.state === 'toManager' ? 'done' : 'idle');
+        }
+
+        const pos = av.root.position;
+        const dx = s.targetPos.x - pos.x;
+        const dz = s.targetPos.z - pos.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist > 0.18) {
+          const speed = s.state === 'toDesk' || s.state === 'toManager' ? 2.8 : 1.35;
+          pos.x += (dx / dist) * speed * dt;
+          pos.z += (dz / dist) * speed * dt;
+          av.root.rotation.y = Math.atan2(dx, dz);
+          const swing = Math.sin(elapsed * (s.state === 'toDesk' || s.state === 'toManager' ? 10 : 6)) * 0.45;
+          av.leftLeg.rotation.x = swing;
+          av.rightLeg.rotation.x = -swing;
+          av.leftArm.rotation.x = -swing * 0.7;
+          av.rightArm.rotation.x = swing * 0.7;
+        } else {
+          av.leftLeg.rotation.x = 0;
+          av.rightLeg.rotation.x = 0;
+          av.leftArm.rotation.x = 0;
+          av.rightArm.rotation.x = 0;
+          if (s.state === 'toDesk') {
+            s.state = 'work';
+            pos.copy(s.chairPos);
+            updateSummaryText();
+            renderStaffList();
+          } else if (s.state === 'toManager') {
+            s.state = 'reporting';
+            s.reportTimer = 4.2;
+            s.chatText = managerReportLines[Math.floor(Math.random() * managerReportLines.length)];
+            updateSummaryText();
+            renderStaffList();
+          } else {
+            s.idleWait -= dt;
+            if (s.idleWait <= 0) {
+              const wps = floorWaypoints[s.floor];
+              s.targetPos.copy(wps[Math.floor(Math.random() * wps.length)]);
+              s.idleWait = 1.6 + Math.random() * 2.5;
+            }
+          }
+        }
+      });
+
+      for (let i = 0; i < staff.length; i++) {
+        const a = staff[i];
+        if (a.state !== 'idle') continue;
+        for (let j = i + 1; j < staff.length; j++) {
+          const b = staff[j];
+          if (b.state !== 'idle' || a.floor !== b.floor) continue;
+          const d = a.avatar.root.position.distanceTo(b.avatar.root.position);
+          if (d < 1.35) {
+            const lines = banterByFloor[a.floor] || banterByFloor[1];
+            a.state = 'chat';
+            b.state = 'chat';
+            a.chatTimer = 3.2;
+            b.chatTimer = 3.2;
+            a.chatText = lines[Math.floor(Math.random() * lines.length)];
+            b.chatText = lines[Math.floor(Math.random() * lines.length)];
+            a.avatar.root.lookAt(b.avatar.root.position.x, a.avatar.root.position.y, b.avatar.root.position.z);
+            b.avatar.root.lookAt(a.avatar.root.position.x, b.avatar.root.position.y, a.avatar.root.position.z);
+            break;
+          }
+        }
+      }
+    }
+
+    const projVec = new THREE.Vector3();
+    function updateOverlays() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const projectTag = (tagObj, pos, isWorking, taskText, bubbleText) => {
+        projVec.copy(pos);
+        projVec.y += 2.25;
+        projVec.project(camera);
+        if (projVec.z > 1) {
+          tagObj.el.style.display = 'none';
+          return;
+        }
+        tagObj.el.style.display = 'flex';
+        const sx = (projVec.x * 0.5 + 0.5) * w;
+        const sy = (-projVec.y * 0.5 + 0.5) * h;
+        tagObj.el.style.transform = `translate(-50%, -100%) translate(${sx}px, ${sy}px)`;
+        tagObj.pill.classList.toggle('working', isWorking);
+        if (taskText) {
+          tagObj.badge.textContent = taskText;
+          tagObj.badge.classList.remove('hidden');
+        } else {
+          tagObj.badge.classList.add('hidden');
+        }
+        if (bubbleText) {
+          tagObj.bubble.textContent = bubbleText;
+          tagObj.bubble.classList.remove('hidden');
+        } else {
+          tagObj.bubble.classList.add('hidden');
+        }
+      };
+
+      projectTag(ceoTag, ceoAvatar.root.position, false, '', '');
+      staff.forEach((s) => {
+        const isWork = s.state === 'work' || s.state === 'toDesk' || s.state === 'toManager' || s.state === 'reporting';
+        const badgeText =
+          s.state === 'toDesk' ? 'Menuju Meja'
+          : s.state === 'work' ? s.activeTaskLabel
+          : s.state === 'toManager' ? 'Ke Ruang CEO'
+          : s.state === 'reporting' ? 'Lapor Selesai'
+          : '';
+        const bubbleText = s.state === 'chat' || s.state === 'reporting' ? s.chatText : '';
+        projectTag(s.tag, s.avatar.root.position, isWork, badgeText, bubbleText);
+      });
+    }
+
+    const cameraPresets = {
+      overview: { pos: new THREE.Vector3(16, 17, 30), target: new THREE.Vector3(0, 6.2, 0) },
+      floor1: { pos: new THREE.Vector3(0, 6.5, 19), target: new THREE.Vector3(0, 1.4, -0.5) },
+      floor2: { pos: new THREE.Vector3(0, FLOOR_H + 6.5, 19), target: new THREE.Vector3(0, FLOOR_H + 1.4, -0.5) },
+      floor3: { pos: new THREE.Vector3(0, FLOOR_H * 2 + 6.0, 16.5), target: new THREE.Vector3(0, FLOOR_H * 2 + 1.2, -0.8) },
+    };
+
+    let desiredCamPos = null;
+    let desiredTarget = null;
+
+    function moveCamera(pos, target) {
+      desiredCamPos = pos.clone();
+      desiredTarget = target.clone();
+    }
+
+    function applyCameraPreset(key) {
+      const p = cameraPresets[key];
+      if (!p) return;
+      moveCamera(p.pos, p.target);
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        const active = btn.dataset.cam === key;
+        btn.classList.toggle('border-brass', active);
+        btn.classList.toggle('text-brass', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-line', !active);
+        btn.classList.toggle('text-ink', !active);
+      });
+    }
+
+    function focusOnEntity(id) {
+      if (id === ceoData.id) {
+        applyCameraPreset('floor3');
+        return;
+      }
+      const s = staff.find((item) => item.id === id);
+      if (!s) return;
+      const pos = s.avatar.root.position;
+      moveCamera(new THREE.Vector3(pos.x + 2.8, pos.y + 3.8, pos.z + 5.8), new THREE.Vector3(pos.x, pos.y + 1.1, pos.z));
+    }
+
+    controls.addEventListener('start', () => {
+      desiredCamPos = null;
+      desiredTarget = null;
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.entityId) {
+        focusAndOpenEntity(hits[0].object.userData.entityId);
+      }
+    });
+
+    const sidePanel = document.getElementById('sidePanel');
+    const togglePanelBtn = document.getElementById('togglePanelBtn');
+    let panelOpen = true;
+    togglePanelBtn.addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      sidePanel.style.transform = panelOpen ? 'translateX(0)' : 'translateX(100%)';
+      togglePanelBtn.textContent = panelOpen ? 'Tutup Panel' : 'Buka Panel';
+      togglePanelBtn.setAttribute('aria-expanded', String(panelOpen));
+    });
+
+    function getStatusLabel(s) {
+      if (s.state === 'work') return 'Bekerja';
+      if (s.state === 'toDesk') return 'Berjalan';
+      if (s.state === 'toManager') return 'Ke Ruang CEO';
+      if (s.state === 'reporting') return 'Lapor CEO';
+      if (s.state === 'chat') return 'Ngobrol';
+      return 'Santai';
+    }
+
+    function renderStaffList(filter = null) {
+      const searchEl = document.getElementById('staffSearch');
+      const q = (filter !== null ? filter : searchEl ? searchEl.value : '').trim().toLowerCase();
+      const list = document.getElementById('staffList');
+      if (!list) return;
+
+      const filtered = staff.filter(
+        (s) =>
+          !q ||
+          s.name.toLowerCase().includes(q) ||
+          s.role.toLowerCase().includes(q) ||
+          `lt ${s.floor}`.includes(q) ||
+          getStatusLabel(s).toLowerCase().includes(q)
+      );
+
+      list.innerHTML = filtered
+        .map((s) => {
+          const st = getStatusLabel(s);
+          const isBusy = s.state === 'work' || s.state === 'toDesk' || s.state === 'toManager' || s.state === 'reporting';
+          return `
+            <div class="py-3 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <button type="button" data-focus="${s.id}" class="text-left text-xs font-semibold text-ink hover:text-brass transition-colors cursor-pointer">${escapeHtml(s.name)}</button>
+                <p class="text-[11px] text-muted">Lt. ${s.floor} · ${escapeHtml(s.role)}</p>
+              </div>
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <span class="text-[10px] font-semibold ${isBusy ? 'text-brass' : s.state === 'chat' ? 'text-ink' : 'text-muted'}">${st}</span>
+                <button type="button" data-sop="${s.id}" class="text-[11px] px-2 py-1 rounded border border-line bg-surface hover:border-brass text-ink cursor-pointer">SOP</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      list.querySelectorAll('[data-focus]').forEach((b) =>
+        b.addEventListener('click', () => focusOnEntity(b.dataset.focus))
+      );
+      list.querySelectorAll('[data-sop]').forEach((b) =>
+        b.addEventListener('click', () => focusAndOpenEntity(b.dataset.sop))
+      );
+    }
+
+    function renderPluginList() {
+      const list = document.getElementById('pluginList');
+      const tabLabel = document.getElementById('pluginsTabLabel');
+      if (tabLabel) tabLabel.textContent = `Plugins (${plugins.length})`;
+      list.innerHTML = plugins
+        .map(
+          (p) => `
+          <div class="py-3 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-semibold text-brass">${escapeHtml(p.id)}</span>
+              <span class="text-[11px] text-muted">${escapeHtml(p.ownerName)}</span>
+            </div>
+            <p class="text-[11px] text-muted line-clamp-2">${escapeHtml(p.sop.replace(/\n/g, ' '))}</p>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function openSopModal(id) {
+      const entity = getEntityById(id);
+      if (!entity) return;
+      activeSopId = id;
+      const st = id === ceoData.id ? 'Executive (Lt. 3)' : `Lt. ${entity.floor} · ${getStatusLabel(entity)}`;
+
+      document.getElementById('sopFile').textContent = entity.file;
+      document.getElementById('sopModalTitle').textContent = entity.name;
+      document.getElementById('sopRole').textContent = `${entity.role} | ${st}`;
+
+      const owned = plugins.filter((p) => p.ownerId === entity.id);
+      const pluginHtml = owned.length
+        ? `<div class="space-y-2 pt-2 border-t border-line">
+            <h4 class="font-semibold text-brass">Plugin / Skill Terpasang</h4>
+            ${owned
+              .map(
+                (p) => `<div>
+                  <p class="font-mono text-xs text-ink">${escapeHtml(p.id)}</p>
+                  <pre class="mt-1 p-2.5 rounded bg-base border border-line font-mono text-[11px] text-muted whitespace-pre-wrap">${escapeHtml(p.sop)}</pre>
+                </div>`
+              )
+              .join('')}
+          </div>`
+        : '';
+
+      document.getElementById('sopBody').innerHTML = `
+        <p class="text-ink">${escapeHtml(entity.specialty)}</p>
+        <div class="space-y-1.5">
+          <h4 class="font-semibold text-muted uppercase tracking-wider text-[10px]">Workflow SOP</h4>
+          <ol class="list-decimal list-inside space-y-1 text-ink">
+            ${entity.workflow.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}
+          </ol>
+        </div>
+        ${pluginHtml}
+      `;
+
+      const modal = document.getElementById('sopModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function focusAndOpenEntity(id) {
+      focusOnEntity(id);
+      openSopModal(id);
+    }
+
+    function closeSopModal() {
+      const modal = document.getElementById('sopModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeSopId = null;
+    }
+
+    function localRoute(command) {
+      const lower = command.toLowerCase();
+      const matchedIds = new Set();
+      const matchedPlugins = new Set();
+
+      staff.forEach((s) => {
+        if (lower.includes(s.id) || lower.includes(s.name.split(' ')[0].toLowerCase())) {
+          matchedIds.add(s.id);
+        } else if (s.keywords.some((k) => lower.includes(k))) {
+          matchedIds.add(s.id);
+        }
+      });
+
+      plugins.forEach((p) => {
+        if (lower.includes(p.id) || p.keywords.some((k) => lower.includes(k))) {
+          matchedPlugins.add(p.id);
+          matchedIds.add(p.ownerId);
+        }
+      });
+
+      if (!matchedIds.size) matchedIds.add('bima');
+      const ids = Array.from(matchedIds);
+      const terminalCommands = matchedPlugins.has('github-push')
+        ? ['git status', 'git add .', 'git commit -m "update dari kantor ai reyno"', 'git push origin main']
+        : [];
+
+      return {
+        staffIds: ids,
+        plugins: Array.from(matchedPlugins),
+        badge: 'Bekerja',
+        summary: `Gemini menugaskan ${ids.map((i) => getEntityById(i).name).join(', ')} untuk mengerjakan perintah CEO Reyno.`,
+        steps: ids.map((i) => `${getEntityById(i).name} menjalankan SOP ${getEntityById(i).file}.`),
+        terminalCommands,
+        deliverable: '',
+      };
+    }
+
+    async function createGithubRepo(repoName, description = 'Dibuat oleh Nadia Putri - Kantor AI Reyno') {
+      const cfg = loadGithubConfig();
+      if (!cfg.token) {
+        return {
+          ok: false,
+          error: 'Token GitHub belum diisi. Buka panel "Koneksi GitHub (REST API)" untuk menyimpan Personal Access Token.',
+        };
+      }
+      try {
+        const res = await fetch('https://api.github.com/user/repos', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${cfg.token.trim()}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            name: repoName,
+            description,
+            private: false,
+            auto_init: true,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return { ok: false, error: data.message || `Gagal membuat repo (HTTP ${res.status})` };
+        return { ok: true, url: data.html_url, fullName: data.full_name };
+      } catch (err) {
+        return { ok: false, error: err.message || 'Gagal menghubungi GitHub REST API.' };
+      }
+    }
+
+    function extractRepoName(command) {
+      const patterns = [
+        /(?:bernama|nama|dengan nama)\s+([a-zA-Z0-9._-]+)/i,
+        /(?:repo|repository)\s+(?:baru\s+)?(?:bernama\s+|nama\s+)?([a-zA-Z0-9._-]+)/i,
+      ];
+      for (const re of patterns) {
+        const match = command.match(re);
+        if (match && match[1]) {
+          const candidate = match[1].toLowerCase();
+          if (!['baru', 'github', 'di', 'ke', 'saya', 'aku', 'untuk', 'bernama', 'nama'].includes(candidate)) {
+            return match[1].replace(/[^a-zA-Z0-9._-]/g, '-');
+          }
+        }
+      }
+      return `kantor-ai-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+
+    async function callGemini(command, attachments) {
+      const apiKey = '';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const attText = attachments.length
+        ? `\nLampiran: ${attachments.map((a) => `${a.name} (${a.category}, ${formatFileSize(a.size)})`).join(', ')}`
+        : '';
+      const payload = {
+        contents: [{ parts: [{ text: `Perintah CEO Reyno: ${command}${attText}` }] }],
+        systemInstruction: {
+          parts: [{
+            text: `Anda Gemini Dispatcher Kantor AI Reyno. Pilih id staf dan plugin yang tepat, lalu hasilkan DELIVERABLE NYATA dalam field deliverable.\nStaf:\n${staff.map((s) => `${s.id}: ${s.name} (Lt. ${s.floor}, ${s.role})`).join('\n')}\nPlugin:\n${plugins.map((p) => `${p.id} -> ${p.ownerName}`).join('\n')}`,
+          }],
+        },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              staffIds: { type: 'ARRAY', items: { type: 'STRING' } },
+              plugins: { type: 'ARRAY', items: { type: 'STRING' } },
+              summary: { type: 'STRING' },
+              steps: { type: 'ARRAY', items: { type: 'STRING' } },
+              terminalCommands: { type: 'ARRAY', items: { type: 'STRING' } },
+              deliverable: { type: 'STRING' },
+            },
+            propertyOrdering: ['staffIds', 'plugins', 'summary', 'steps', 'terminalCommands', 'deliverable'],
+          },
+        },
+      };
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('API unavailable');
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty response');
+      const parsed = JSON.parse(text);
+      const validIds = (parsed.staffIds || []).filter((id) => staff.some((s) => s.id === id));
+      if (!validIds.length) throw new Error('No valid staff');
+      return {
+        staffIds: validIds,
+        plugins: parsed.plugins || [],
+        badge: 'Bekerja',
+        summary: String(parsed.summary || ''),
+        steps: parsed.steps || [],
+        terminalCommands: parsed.terminalCommands || [],
+        deliverable: String(parsed.deliverable || ''),
+      };
+    }
+
+    async function handleDispatch(rawText) {
+      const cmd = rawText.trim();
+      if (!cmd && !pendingAttachments.length) return;
+
+      const sentAttachments = pendingAttachments.slice();
+      const effectiveCmd = cmd || `Proses ${sentAttachments.length} lampiran`;
+
+      // Kosongkan area teks dan lampiran segera agar CEO bisa langsung mengetik perintah lanjutan
+      const inputEl = document.getElementById('commandInput');
+      if (inputEl) inputEl.value = '';
+      clearAttachments();
+
+      const out = document.getElementById('dispatcherOutput');
+      const btn = document.getElementById('dispatchBtn');
+      const drawer = document.getElementById('deliverableDrawer');
+      const contentEl = document.getElementById('deliverableContent');
+      btn.disabled = true;
+      out.classList.remove('hidden');
+      out.innerHTML = `<p class="text-xs text-muted">Memanggil staf yang bertugas...</p>`;
+
+      const lower = effectiveCmd.toLowerCase();
+      const wantsCreateRepo = /(?:buat|buatkan|bikin|create).*(?:repo|repository)/i.test(lower);
+      let repoResultHtml = '';
+      let repoDeliverable = '';
+
+      if (wantsCreateRepo) {
+        const repoName = extractRepoName(effectiveCmd);
+        assignStaffToWork(['nadia'], 'GitHub API');
+        const ghRes = await createGithubRepo(repoName);
+        if (ghRes.ok) {
+          repoResultHtml = `<div class="p-2.5 rounded border border-brass bg-brass/10 text-xs text-ink">
+            Repository berhasil dibuat oleh <strong>Nadia Putri</strong>:<br/>
+            <a href="${escapeHtml(ghRes.url)}" target="_blank" rel="noopener noreferrer" class="text-brass underline font-mono break-all">${escapeHtml(ghRes.url)}</a>
+          </div>`;
+          repoDeliverable = `Repository GitHub Berhasil Dibuat!\nNama: ${ghRes.fullName}\nURL: ${ghRes.url}\n\nLangkah push:\ngit init\ngit add .\ngit commit -m "init"\ngit branch -M main\ngit remote add origin ${ghRes.url}.git\ngit push -u origin main`;
+        } else {
+          repoResultHtml = `<div class="p-2.5 rounded border border-red-500/60 bg-red-500/10 text-xs text-red-200">${escapeHtml(ghRes.error)}</div>`;
+          repoDeliverable = `Gagal membuat repo via API:\n${ghRes.error}`;
+          document.getElementById('ghDetails').open = true;
+        }
+      }
+
+      let plan;
+      try {
+        plan = await callGemini(effectiveCmd, sentAttachments);
+      } catch (e) {
+        plan = localRoute(effectiveCmd);
+      } finally {
+        btn.disabled = false;
+      }
+
+      if (wantsCreateRepo && !plan.staffIds.includes('nadia')) {
+        plan.staffIds.unshift('nadia');
+      }
+
+      const assignedNames = plan.staffIds.map((id) => getEntityById(id).name);
+      addCommandToHistory(effectiveCmd, sentAttachments, assignedNames);
+      assignStaffToWork(plan.staffIds, wantsCreateRepo ? 'GitHub API' : plan.badge);
+
+      if (plan.staffIds.length > 1) {
+        startGroupChatSession(plan.staffIds, effectiveCmd, sentAttachments);
+      }
+
+      const finalDeliverable = repoDeliverable || plan.deliverable || (
+        plan.terminalCommands.length
+          ? plan.terminalCommands.join('\n')
+          : plan.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')
+      );
+
+      if (finalDeliverable) {
+        contentEl.textContent = finalDeliverable;
+        drawer.classList.remove('hidden');
+        drawer.open = true;
+      }
+
+      const badges = plan.staffIds
+        .map((id) => {
+          const s = staff.find((item) => item.id === id);
+          return `<button type="button" data-out-id="${s.id}" class="px-2 py-1 rounded bg-surface border border-brass/70 text-xs text-ink hover:border-brass cursor-pointer">${escapeHtml(s.name)} (Lt. ${s.floor})</button>`;
+        })
+        .join('');
+
+      const pluginTags = plan.plugins
+        .map((p) => `<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-surface border border-line text-brass">${escapeHtml(p)}</span>`)
+        .join('');
+
+      const cmdBlock =
+        plan.terminalCommands && plan.terminalCommands.length
+          ? `<pre class="p-2.5 rounded bg-surface border border-line font-mono text-[11px] text-ink overflow-x-auto">${escapeHtml(plan.terminalCommands.join('\n'))}</pre>`
+          : '';
+
+      const gcNote = plan.staffIds.length > 1
+        ? `<p class="text-[11px] text-brass font-medium">Grup Chat tim otomatis aktif karena ${plan.staffIds.length} staf bekerja bersama.</p>`
+        : '';
+
+      out.innerHTML = `
+        <div class="space-y-2">
+          ${repoResultHtml}
+          <p class="text-xs text-ink">${escapeHtml(plan.summary)}</p>
+          ${gcNote}
+          <div class="flex flex-wrap gap-1.5">${badges}</div>
+          ${pluginTags ? `<div class="flex flex-wrap gap-1.5">${pluginTags}</div>` : ''}
+          <ol class="list-decimal list-inside space-y-1 text-xs text-muted">
+            ${plan.steps.map((st) => `<li>${escapeHtml(st)}</li>`).join('')}
+          </ol>
+          ${cmdBlock}
+        </div>
+      `;
+
+      out.querySelectorAll('[data-out-id]').forEach((b) =>
+        b.addEventListener('click', () => focusAndOpenEntity(b.dataset.outId))
+      );
+    }
+
+    renderStaffList();
+    renderPluginList();
+    renderCommandHistory();
+    updateGithubStatusUI();
+
+    document.getElementById('fileZipInput').addEventListener('change', (e) => {
+      addAttachments(e.target.files, 'file');
+      e.target.value = '';
+    });
+    document.getElementById('imageInput').addEventListener('change', (e) => {
+      addAttachments(e.target.files, 'image');
+      e.target.value = '';
+    });
+    document.getElementById('videoInput').addEventListener('change', (e) => {
+      addAttachments(e.target.files, 'video');
+      e.target.value = '';
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      commandHistory = [];
+      saveHistory();
+      renderCommandHistory();
+    });
+
+    document.getElementById('gcReplyForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('gcReplyInput');
+      const txt = input.value.trim();
+      if (!txt || !groupChatSession) return;
+      input.value = '';
+      pushGroupMessage('reyno', 'CEO Reyno', txt);
+      const firstId = groupChatSession.memberIds[0];
+      const firstMember = getEntityById(firstId);
+      if (firstMember) {
+        const t = setTimeout(() => {
+          pushGroupMessage(firstMember.id, firstMember.name, `Siap CEO, arahan "${txt}" diterima dan kami lanjutkan!`);
+        }, 800);
+        groupChatTimers.push(t);
+      }
+    });
+
+    document.getElementById('saveGhBtn').addEventListener('click', () => {
+      const user = document.getElementById('ghUserInput').value.trim() || 'ReyAdam';
+      const token = document.getElementById('ghTokenInput').value.trim();
+      saveGithubConfig({ user, token });
+    });
+
+    document.getElementById('clearGhBtn').addEventListener('click', () => {
+      saveGithubConfig({ user: 'ReyAdam', token: '' });
+      document.getElementById('ghTokenInput').value = '';
+    });
+
+    document.getElementById('copyDeliverableBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      const text = document.getElementById('deliverableContent').textContent;
+      if (!text) return;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        e.target.textContent = 'Tersalin';
+        setTimeout(() => { e.target.textContent = 'Salin'; }, 1400);
+      } catch (err) {}
+      document.body.removeChild(ta);
+    });
+
+    document.querySelectorAll('.cam-btn').forEach((btn) =>
+      btn.addEventListener('click', () => applyCameraPreset(btn.dataset.cam))
+    );
+
+    document.querySelectorAll('.ptab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.ptab;
+        document.querySelectorAll('.ptab-btn').forEach((b) => {
+          const active = b.dataset.ptab === key;
+          b.setAttribute('aria-selected', String(active));
+          b.classList.toggle('border-brass', active);
+          b.classList.toggle('text-brass', active);
+          b.classList.toggle('bg-surface/60', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-muted', !active);
+        });
+        document.getElementById('tabDispatcher').classList.toggle('hidden', key !== 'dispatcher');
+        document.getElementById('tabGroupChat').classList.toggle('hidden', key !== 'groupchat');
+        document.getElementById('tabGroupChat').classList.toggle('flex', key === 'groupchat');
+        document.getElementById('tabStaff').classList.toggle('hidden', key !== 'staff');
+        document.getElementById('tabPlugins').classList.toggle('hidden', key !== 'plugins');
+      });
+    });
+
+    document.getElementById('staffSearch').addEventListener('input', (e) => renderStaffList(e.target.value));
+    document.getElementById('commandForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleDispatch(document.getElementById('commandInput').value);
+    });
+    document.getElementById('completeAllBtn').addEventListener('click', completeAllTasks);
+
+    document.querySelectorAll('.quick-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        handleDispatch(chip.dataset.quick);
+      });
+    });
+
+    document.getElementById('closeSopBtn').addEventListener('click', closeSopModal);
+    document.getElementById('closeSopFooterBtn').addEventListener('click', closeSopModal);
+    document.getElementById('sopAssignBtn').addEventListener('click', () => {
+      const entity = getEntityById(activeSopId);
+      if (entity && entity.id !== ceoData.id) {
+        closeSopModal();
+        document.querySelector('[data-ptab="dispatcher"]').click();
+        const input = document.getElementById('commandInput');
+        input.value = `Tugaskan ${entity.name} untuk `;
+        input.focus();
+      } else {
+        closeSopModal();
+      }
+    });
+
+    const addPluginModal = document.getElementById('addPluginModal');
+    function openAddPlugin() {
+      const select = document.getElementById('pluginOwnerInput');
+      select.innerHTML = staff
+        .map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (Lt. ${s.floor})</option>`)
+        .join('');
+      addPluginModal.classList.remove('hidden');
+      addPluginModal.classList.add('flex');
+      document.getElementById('pluginNameInput').focus();
+    }
+    function closeAddPlugin() {
+      addPluginModal.classList.add('hidden');
+      addPluginModal.classList.remove('flex');
+      document.getElementById('addPluginForm').reset();
+    }
+
+    document.getElementById('openAddPluginBtn').addEventListener('click', openAddPlugin);
+    document.getElementById('closeAddPluginBtn').addEventListener('click', closeAddPlugin);
+    document.getElementById('cancelAddPluginBtn').addEventListener('click', closeAddPlugin);
+    document.getElementById('addPluginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawName = document.getElementById('pluginNameInput').value.trim();
+      const id = rawName.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+      const ownerId = document.getElementById('pluginOwnerInput').value;
+      const owner = getEntityById(ownerId);
+      const keywords = document
+        .getElementById('pluginKeywordsInput')
+        .value.split(',')
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean);
+      const sop = document.getElementById('pluginSopInput').value.trim();
+      if (!id || !owner || !sop) return;
+
+      plugins.unshift({
+        id,
+        ownerId: owner.id,
+        ownerName: owner.name,
+        keywords: keywords.length ? keywords : [id],
+        sop,
+      });
+      savePlugins();
+      renderPluginList();
+      closeAddPlugin();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      if (desiredCamPos && desiredTarget) {
+        camera.position.lerp(desiredCamPos, 0.08);
+        controls.target.lerp(desiredTarget, 0.08);
+        if (camera.position.distanceTo(desiredCamPos) < 0.08 && controls.target.distanceTo(desiredTarget) < 0.08) {
+          desiredCamPos = null;
+          desiredTarget = null;
+        }
+      }
+
+      updateLivingAI(dt, elapsed);
+      controls.update();
+      renderer.render(scene, camera);
+      updateOverlays();
+    }
+
+    animate();
+  </script>
+</body>
+</html>
